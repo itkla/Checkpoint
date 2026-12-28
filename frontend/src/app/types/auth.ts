@@ -12,12 +12,14 @@ export const emailSchema = z.object({
         .max(255, "メールアドレスが長すぎます"),
 });
 
-export const passwordSchema = z.object({
+const passwordFields = z.object({
     password: z.string().refine(val => isPasswordValid(val), {
         message: "パスワードは8文字以上で、大文字、小文字、数字、特殊文字を含む必要があります",
     }),
     confirmPassword: z.string(),
-}).refine(data => data.password === data.confirmPassword, {
+});
+
+export const passwordSchema = passwordFields.refine(data => data.password === data.confirmPassword, {
     message: "パスワードが一致しません",
     path: ["confirmPassword"],
 });
@@ -39,7 +41,7 @@ export const userProfileSchema = z.object({
     }).optional()
 });
 
-export const registrationSchema = emailSchema.merge(passwordSchema.innerType()).merge(userProfileSchema);
+export const registrationSchema = emailSchema.extend(passwordFields.shape).extend(userProfileSchema.shape);
 
 export type EmailData = z.infer<typeof emailSchema>;
 export type PasswordData = z.infer<typeof passwordSchema>;
@@ -98,7 +100,7 @@ export interface ResetPasswordData {
 
 export const resetPasswordSchema = z.object({
     token: z.string(),
-    newPassword: passwordSchema.innerType().shape.password,
+    newPassword: passwordFields.shape.password,
     confirmPassword: z.string(),
 }).refine((data) => data.newPassword === data.confirmPassword, {
     message: "パスワードが一致しません",
